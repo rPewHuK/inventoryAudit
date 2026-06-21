@@ -1,0 +1,1100 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>АРМ Инвентаризация</title>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+      body {
+        font-family:
+          -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial,
+          sans-serif;
+        background: #e9edf2;
+        min-height: 100vh;
+        display: flex;
+        font-size: 14px;
+        color: #222;
+      }
+      .sidebar {
+        width: 270px;
+        min-width: 270px;
+        background: #1e2d3d;
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        position: sticky;
+        top: 0;
+      }
+      .sidebar-header {
+        padding: 22px 20px 16px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      }
+      .sidebar-header h2 {
+        font-size: 15px;
+        font-weight: 500;
+        color: #fff;
+        letter-spacing: 0.3px;
+      }
+      .search-box {
+        padding: 12px 16px;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+      }
+      .search-box input {
+        width: 100%;
+        padding: 8px 10px;
+        background: rgba(255, 255, 255, 0.08);
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        border-radius: 4px;
+        font-size: 13px;
+        color: #fff;
+        outline: none;
+      }
+      .search-box input::placeholder {
+        color: rgba(255, 255, 255, 0.4);
+      }
+      .org-list {
+        flex: 1;
+        overflow-y: auto;
+        padding: 4px 0;
+      }
+      .org-item {
+        padding: 11px 20px;
+        cursor: pointer;
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.7);
+        border-left: 3px solid transparent;
+        transition: 0.12s;
+      }
+      .org-item:hover {
+        background: rgba(255, 255, 255, 0.04);
+        color: #fff;
+      }
+      .org-item.active {
+        background: rgba(255, 255, 255, 0.08);
+        border-left-color: #5b9bd5;
+        color: #fff;
+        font-weight: 500;
+      }
+      .main-content {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        height: 100vh;
+        overflow: hidden;
+      }
+      .banner {
+        background: #fff;
+        padding: 6px 24px;
+        border-bottom: 1px solid #ccc;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 38px;
+      }
+      .badge {
+        background: #e9edf2;
+        color: #1e2d3d;
+        padding: 4px 10px;
+        border-radius: 2px;
+        font-size: 12px;
+        font-weight: 500;
+      }
+      .separator {
+        flex: 1;
+      }
+      .user-info {
+        font-size: 12px;
+        color: #555;
+        font-weight: 500;
+      }
+      .top-panel {
+        background: #fff;
+        padding: 10px 24px;
+        border-bottom: 1px solid #ccc;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        min-height: 48px;
+      }
+      .top-panel select {
+        padding: 5px 28px 5px 8px;
+        border: 1px solid #bbb;
+        border-radius: 2px;
+        font-size: 13px;
+        background: #fff;
+        appearance: none;
+        background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="%23444"><path d="M7 10l5 5 5-5z"/></svg>');
+        background-repeat: no-repeat;
+        background-position: right 6px center;
+        outline: none;
+      }
+      .btn {
+        padding: 5px 12px;
+        border: 1px solid #bbb;
+        border-radius: 2px;
+        cursor: pointer;
+        font-size: 12px;
+        font-weight: 500;
+        background: #fff;
+        transition: 0.1s;
+      }
+      .btn:hover {
+        background: #f0f0f0;
+      }
+      .btn-primary {
+        background: #1e2d3d;
+        color: #fff;
+        border-color: #1e2d3d;
+      }
+      .btn-primary:hover {
+        background: #2d4053;
+      }
+      .btn-success {
+        background: #fff;
+        color: #1e2d3d;
+      }
+      .btn-danger {
+        background: #fff;
+        color: #c0392b;
+        border-color: #d0b8b6;
+      }
+      .btn-danger:hover {
+        background: #fdf5f5;
+      }
+      .tabs {
+        display: flex;
+        background: #fff;
+        border-bottom: 2px solid #ccc;
+        padding: 0 24px;
+      }
+      .tab {
+        padding: 10px 18px;
+        cursor: pointer;
+        font-size: 13px;
+        font-weight: 500;
+        color: #666;
+        border-bottom: 2px solid transparent;
+        margin-bottom: -2px;
+        transition: 0.1s;
+      }
+      .tab:hover {
+        color: #1e2d3d;
+      }
+      .tab.active {
+        color: #1e2d3d;
+        border-bottom-color: #1e2d3d;
+      }
+      .tab-content {
+        flex: 1;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .tab-pane {
+        display: none;
+        flex: 1;
+        overflow: hidden;
+        flex-direction: column;
+      }
+      .tab-pane.active {
+        display: flex;
+      }
+      .table-container {
+        flex: 1;
+        overflow: auto;
+        background: #fff;
+        margin: 12px 20px 16px;
+        border: 1px solid #bbb;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+        table-layout: fixed;
+      }
+      th {
+        background: #f0f0f0;
+        padding: 8px 6px;
+        text-align: center;
+        font-weight: 600;
+        color: #333;
+        border: 1px solid #bbb;
+        font-size: 11px;
+        letter-spacing: 0.2px;
+        position: sticky;
+        top: 0;
+        z-index: 2;
+      }
+      td {
+        padding: 4px 2px;
+        border: 1px solid #d4d4d4;
+        text-align: center;
+        vertical-align: middle;
+        background: #fff;
+        height: 32px;
+      }
+      tbody tr:hover td {
+        background: #f6faff;
+      }
+      td input,
+      td select {
+        width: 100%;
+        height: 26px;
+        padding: 2px 4px;
+        border: none;
+        font-size: 12px;
+        text-align: center;
+        background: transparent;
+        outline: none;
+        font-family: inherit;
+      }
+      td select {
+        cursor: pointer;
+      }
+      td input[type="checkbox"] {
+        width: auto;
+        height: auto;
+        cursor: pointer;
+      }
+      td input:focus,
+      td select:focus {
+        outline: 2px solid #1e2d3d;
+        outline-offset: -2px;
+        background: #fff;
+      }
+      .cell-danger {
+        background: #ffe8e8 !important;
+      }
+      .action-btn {
+        padding: 3px 8px;
+        border: 1px solid #ccc;
+        border-radius: 2px;
+        cursor: pointer;
+        font-size: 11px;
+        background: #fff;
+        color: #333;
+        margin: 1px;
+      }
+      .action-btn:hover {
+        background: #eee;
+      }
+      .action-btn.danger {
+        color: #c0392b;
+        border-color: #d0b8b6;
+      }
+      .action-btn.danger:hover {
+        background: #fdf5f5;
+      }
+      .empty-state {
+        text-align: center;
+        padding: 60px;
+        color: #999;
+        font-size: 13px;
+      }
+      .toast {
+        position: fixed;
+        bottom: 16px;
+        right: 16px;
+        background: #1e2d3d;
+        color: #fff;
+        padding: 10px 18px;
+        border-radius: 2px;
+        font-size: 12px;
+        z-index: 9999;
+        opacity: 0;
+        transition: 0.15s;
+      }
+      .toast.show {
+        opacity: 1;
+      }
+      .toast.error {
+        background: #c0392b;
+      }
+      .card-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
+        gap: 12px;
+        padding: 16px;
+      }
+      .card {
+        background: #fff;
+        border: 1px solid #ccc;
+        padding: 14px;
+      }
+      .card-header {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 10px;
+      }
+      .software-logo {
+        width: 32px;
+        height: 32px;
+        flex-shrink: 0;
+      }
+      .software-logo img {
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+      }
+      .card select,
+      .card input[type="text"] {
+        width: 100%;
+        padding: 5px 8px;
+        border: 1px solid #bbb;
+        font-size: 12px;
+        margin-bottom: 8px;
+      }
+      .card .action-btn {
+        width: 100%;
+        margin-top: 6px;
+        text-align: center;
+      }
+    </style>
+  </head>
+  <body>
+    <aside class="sidebar">
+      <div class="sidebar-header"><h2>Медицинские организации</h2></div>
+      <div class="search-box">
+        <input
+          type="text"
+          id="orgSearch"
+          placeholder="Поиск..."
+          autocomplete="off"
+        />
+      </div>
+      <div class="org-list" id="orgList"></div>
+    </aside>
+
+    <div class="main-content">
+      <div class="banner">
+        <span id="cabinetBadge" class="badge" style="display: none"></span>
+        <span class="separator"></span>
+        <span class="user-info" id="auditorName"></span>
+        <button class="btn btn-danger" onclick="logout()">Выход</button>
+      </div>
+
+      <div class="top-panel">
+        <select id="floorSelect" disabled>
+          <option value="" disabled selected>Этаж</option>
+        </select>
+        <select id="cabinetSelect" disabled>
+          <option value="" disabled selected>Кабинет</option>
+        </select>
+        <span class="separator"></span>
+        <button class="btn btn-primary" id="addRowBtn" disabled>
+          Добавить АРМ
+        </button>
+        <button class="btn btn-success" id="saveAllBtn" disabled>
+          Сохранить
+        </button>
+        <div style="position: relative">
+          <button class="btn" onclick="toggleExportMenu()">Экспорт ▾</button>
+          <div
+            id="exportMenu"
+            style="
+              display: none;
+              position: absolute;
+              top: 100%;
+              right: 0;
+              background: #fff;
+              border: 1px solid #ccc;
+              border-radius: 2px;
+              z-index: 1000;
+              min-width: 130px;
+              box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15);
+            "
+          >
+            <div
+              onclick="
+                exportToExcel();
+                toggleExportMenu();
+              "
+              style="
+                padding: 8px 14px;
+                cursor: pointer;
+                font-size: 12px;
+                border-bottom: 1px solid #eee;
+              "
+            >
+              📊 Excel
+            </div>
+            <div
+              onclick="
+                exportToPDF();
+                toggleExportMenu();
+              "
+              style="padding: 8px 14px; cursor: pointer; font-size: 12px"
+            >
+              📄 PDF
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="tabs">
+        <div class="tab active" data-tab="arm">АРМ</div>
+        <div class="tab" data-tab="software">Программное обеспечение</div>
+        <div class="tab" data-tab="specs">Характеристики</div>
+      </div>
+
+      <div class="tab-content">
+        <!-- АРМ -->
+        <div class="tab-pane active" id="tabArm">
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 35px">№</th>
+                  <th style="width: 140px">Наименование</th>
+                  <th style="width: 90px">ОС</th>
+                  <th style="width: 120px">IP-адрес</th>
+                  <th style="width: 70px">Пароль</th>
+                  <th style="width: 90px">Соответствие</th>
+                  <th style="width: 70px">Dr.Web</th>
+                  <th style="width: 120px"></th>
+                </tr>
+              </thead>
+              <tbody id="tableBody">
+                <tr>
+                  <td colspan="8" class="empty-state">
+                    Выберите организацию, этаж и кабинет
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ПО -->
+        <div class="tab-pane" id="tabSoftware">
+          <div class="table-container" style="background: #fafbfc">
+            <div
+              style="
+                padding: 12px 16px;
+                font-weight: 600;
+                font-size: 14px;
+                color: #1e2d3d;
+              "
+            >
+              Программное обеспечение
+            </div>
+            <div class="card-grid" id="softwareByArm"></div>
+          </div>
+        </div>
+
+        <!-- Характеристики (Excel-таблица) -->
+        <div class="tab-pane" id="tabSpecs">
+          <div class="table-container">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width: 35px">№</th>
+                  <th style="width: 140px">Наименование</th>
+                  <th style="width: 80px">Рутокен</th>
+                  <th style="width: 80px">ОЗУ</th>
+                  <th style="width: 90px">Сеть</th>
+                  <th style="width: 80px">Автовыход</th>
+                  <th style="width: 120px">Накопитель</th>
+                  <th style="width: 120px"></th>
+                </tr>
+              </thead>
+              <tbody id="specsBody">
+                <tr>
+                  <td colspan="8" class="empty-state">Выберите кабинет</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      if (!localStorage.getItem("auditor"))
+        window.location.href = "/login.html";
+
+      const API = "http://localhost:3000/api";
+      const orgListEl = document.getElementById("orgList"),
+        orgSearch = document.getElementById("orgSearch"),
+        floorSelect = document.getElementById("floorSelect"),
+        cabinetSelect = document.getElementById("cabinetSelect"),
+        cabinetBadge = document.getElementById("cabinetBadge"),
+        tableBody = document.getElementById("tableBody"),
+        specsBody = document.getElementById("specsBody"),
+        addRowBtn = document.getElementById("addRowBtn"),
+        saveAllBtn = document.getElementById("saveAllBtn"),
+        softwareByArm = document.getElementById("softwareByArm");
+
+      let allOrganizations = [],
+        currentOrgId = null,
+        currentFloorId = null,
+        currentCabinetId = null,
+        workstations = [],
+        armSoftwareMap = {};
+
+      function toast(msg, err) {
+        const t = document.createElement("div");
+        t.className = "toast" + (err ? " error" : "");
+        t.textContent = msg;
+        document.body.appendChild(t);
+        requestAnimationFrame(() => t.classList.add("show"));
+        setTimeout(() => {
+          t.classList.remove("show");
+          setTimeout(() => t.remove(), 150);
+        }, 2200);
+      }
+      function esc(s) {
+        return s
+          ? String(s)
+              .replace(/&/g, "&amp;")
+              .replace(/</g, "&lt;")
+              .replace(/>/g, "&gt;")
+          : "";
+      }
+
+      async function loadOrganizations() {
+        try {
+          const r = await fetch(API + "/organizations");
+          allOrganizations = await r.json();
+          renderOrgList();
+        } catch (e) {}
+      }
+      async function loadFloors(orgId) {
+        try {
+          const r = await fetch(API + "/floors/" + orgId);
+          const d = await r.json();
+          floorSelect.innerHTML =
+            '<option value="" disabled selected>Этаж</option>';
+          d.forEach(
+            (f) =>
+              (floorSelect.innerHTML += `<option value="${f.id}">${esc(f.name || "Этаж " + f.id)}</option>`),
+          );
+          floorSelect.disabled = false;
+        } catch (e) {}
+      }
+      async function loadCabinets(floorId) {
+        try {
+          const r = await fetch(API + "/cabinets/" + floorId);
+          const d = await r.json();
+          cabinetSelect.innerHTML =
+            '<option value="" disabled selected>Кабинет</option>';
+          d.forEach(
+            (c) =>
+              (cabinetSelect.innerHTML += `<option value="${c.id}">${esc(c.name || "Каб. " + c.id)}</option>`),
+          );
+          cabinetSelect.disabled = false;
+        } catch (e) {}
+      }
+      async function loadWorkstations(cabinetId) {
+        try {
+          tableBody.innerHTML =
+            '<tr><td colspan="8" class="empty-state">Загрузка...</td></tr>';
+          const r = await fetch(API + "/workstations/" + cabinetId);
+          if (!r.ok) {
+            workstations = [];
+            armSoftwareMap = {};
+          } else workstations = await r.json();
+          armSoftwareMap = {};
+          for (let a of workstations) {
+            const aid = a.idwork || a.id;
+            try {
+              const sr = await fetch(
+                API + "/workstations/" + aid + "/software",
+              );
+              armSoftwareMap[aid] = (await sr.json()).map((s) => s.software_id);
+            } catch (e) {
+              armSoftwareMap[aid] = [];
+            }
+          }
+          renderTable();
+          renderSpecsTable();
+          addRowBtn.disabled = saveAllBtn.disabled = false;
+        } catch (e) {
+          workstations = [];
+          armSoftwareMap = {};
+          renderTable();
+          renderSpecsTable();
+          addRowBtn.disabled = saveAllBtn.disabled = false;
+        }
+      }
+
+      function renderOrgList(f = "") {
+        const flt = f.toLowerCase();
+        const filtered = allOrganizations.filter((o) =>
+          String(o.name).toLowerCase().includes(flt),
+        );
+        if (!filtered.length) {
+          orgListEl.innerHTML =
+            '<div style="padding:20px;color:rgba(255,255,255,0.4);">Не найдено</div>';
+          return;
+        }
+        orgListEl.innerHTML = filtered
+          .map(
+            (o) =>
+              `<div class="org-item ${currentOrgId === o.id ? "active" : ""}" data-org-id="${o.id}">${esc(o.name)}</div>`,
+          )
+          .join("");
+        orgListEl
+          .querySelectorAll(".org-item")
+          .forEach((el) =>
+            el.addEventListener("click", () =>
+              selectOrganization(parseInt(el.dataset.orgId)),
+            ),
+          );
+      }
+
+      async function selectOrganization(orgId) {
+        currentOrgId = orgId;
+        currentFloorId = currentCabinetId = null;
+        workstations = [];
+        renderOrgList();
+        cabinetSelect.innerHTML =
+          '<option value="" disabled selected>Кабинет</option>';
+        cabinetSelect.disabled = true;
+        cabinetBadge.style.display = "none";
+        tableBody.innerHTML =
+          '<tr><td colspan="8" class="empty-state">Выберите этаж и кабинет</td></tr>';
+        specsBody.innerHTML =
+          '<tr><td colspan="8" class="empty-state">Выберите кабинет</td></tr>';
+        softwareByArm.innerHTML =
+          '<p style="color:#999;text-align:center;padding:40px;">Выберите кабинет</p>';
+        addRowBtn.disabled = saveAllBtn.disabled = true;
+        await loadFloors(orgId);
+      }
+
+      function renderTable() {
+        if (!workstations.length) {
+          tableBody.innerHTML =
+            '<tr><td colspan="8" class="empty-state">Нет данных</td></tr>';
+          return;
+        }
+        tableBody.innerHTML = workstations
+          .map((a, i) => {
+            const hp = a.has_password == 1,
+              pc = a.password_compliance == 1,
+              aid = a.idwork || a.id || "",
+              dr = (armSoftwareMap[aid] || []).includes(1);
+            return `<tr data-index="${i}" data-arm-id="${aid}">
+          <td>${i + 1}</td>
+          <td><input type="text" class="arm-name" value="${esc(a.name || "")}"></td>
+          <td><select class="arm-os"><option value="">—</option><option value="Windows 10" ${a.os == "Windows 10" ? "selected" : ""}>Win10</option><option value="Windows 7" ${a.os == "Windows 7" ? "selected" : ""}>Win7</option><option value="Astro Linux" ${a.os == "Astro Linux" ? "selected" : ""}>Astra</option><option value="Red Os" ${a.os == "Red Os" ? "selected" : ""}>RedOS</option></select></td>
+          <td><input type="text" class="arm-ip" value="${esc(a.ip_address || "")}"></td>
+          <td class="${!hp ? "cell-danger" : ""}"><select class="arm-password"><option value="1" ${hp ? "selected" : ""}>Есть</option><option value="0" ${!hp ? "selected" : ""}>Нет</option></select></td>
+          <td class="${hp && !pc ? "cell-danger" : ""}"><select class="arm-compliant" ${!hp ? "disabled" : ""}><option value="1" ${pc ? "selected" : ""}>Да</option><option value="0" ${!pc ? "selected" : ""}>Нет</option></select></td>
+          <td class="${!dr ? "cell-danger" : ""}"><select class="sw-drweb"><option value="1" ${dr ? "selected" : ""}>Есть</option><option value="0" ${!dr ? "selected" : ""}>Нет</option></select></td>
+          <td><button class="action-btn" onclick="saveRow(this)">Сохранить</button><button class="action-btn danger" onclick="deleteRow(this)">Удалить</button></td>
+        </tr>`;
+          })
+          .join("");
+        tableBody.querySelectorAll(".arm-password").forEach((s) =>
+          s.addEventListener("change", function () {
+            const r = this.closest("tr"),
+              c = r.querySelector(".arm-compliant"),
+              td = this.closest("td");
+            if (this.value === "0") {
+              c.value = "0";
+              c.disabled = true;
+              td.classList.add("cell-danger");
+            } else {
+              c.disabled = false;
+              td.classList.remove("cell-danger");
+            }
+          }),
+        );
+      }
+
+      // ========== ТАБЛИЦА ХАРАКТЕРИСТИК ==========
+      function renderSpecsTable() {
+        if (!workstations.length) {
+          specsBody.innerHTML =
+            '<tr><td colspan="8" class="empty-state">Нет данных</td></tr>';
+          return;
+        }
+        specsBody.innerHTML = workstations
+          .map((a, i) => {
+            const aid = a.idwork || a.id || "";
+            return `<tr data-arm-id="${aid}">
+          <td>${i + 1}</td>
+          <td>${esc(a.name || "—")}</td>
+          <td><input type="checkbox" class="spec-rutoken" ${a.rutoken == 1 ? "checked" : ""}></td>
+          <td><input type="text" class="spec-ram" value="${esc(a.ram || "")}" placeholder="8GB"></td>
+          <td><input type="text" class="spec-network" value="${esc(a.network_type || "")}" placeholder="LAN"></td>
+          <td><input type="checkbox" class="spec-autologout" ${a.auto_logout == 1 ? "checked" : ""}></td>
+          <td><input type="text" class="spec-storage" value="${esc(a.storage_type || "")}" placeholder="256GB SSD"></td>
+          <td><button class="action-btn" onclick="saveSpecsRow(this)" style="background:#1e2d3d;color:#fff;">Сохранить</button></td>
+        </tr>`;
+          })
+          .join("");
+      }
+
+      window.saveSpecsRow = async function (btn) {
+        const row = btn.closest("tr"),
+          aid = row.dataset.armId;
+        const data = {
+          rutoken: row.querySelector(".spec-rutoken").checked ? 1 : 0,
+          ram: row.querySelector(".spec-ram").value.trim(),
+          network_type: row.querySelector(".spec-network").value.trim(),
+          auto_logout: row.querySelector(".spec-autologout").checked ? 1 : 0,
+          storage_type: row.querySelector(".spec-storage").value.trim(),
+        };
+
+        try {
+          await fetch(API + "/workstations/" + aid, {
+            method: "PUT",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+          });
+          const arm = workstations.find((w) => (w.idwork || w.id) == aid);
+          if (arm) Object.assign(arm, data);
+          toast("Сохранено");
+        } catch (e) {
+          toast(e.message, true);
+        }
+      };
+
+      function renderSoftwareTab() {
+        if (!workstations.length) {
+          softwareByArm.innerHTML =
+            '<p style="color:#999;text-align:center;padding:40px;">Нет данных</p>';
+          return;
+        }
+        softwareByArm.innerHTML = workstations
+          .map((a) => {
+            const aid = a.idwork || a.id,
+              sw = armSoftwareMap[aid] || [];
+            return `<div class="card">
+          <div style="font-weight:600;margin-bottom:8px;">${esc(a.name || "—")}</div>
+          <div class="card-header"><div class="software-logo"><img src="./icons/assistent.webp" alt="Ассистент"></div><h4 style="margin:0;font-size:13px;">Ассистент</h4></div>
+          <select class="sw-assistent-${aid}"><option value="0" ${!sw.includes(2) ? "selected" : ""}>Отсутствует</option><option value="1" ${sw.includes(2) ? "selected" : ""}>Установлен</option></select>
+          <div class="card-header" style="margin-top:10px;"><div class="software-logo"><img src="./icons/cryptopro-2400.png" alt="КриптоПро"></div><h4 style="margin:0;font-size:13px;">КриптоПро</h4></div>
+          <select class="sw-crypto-${aid}"><option value="0" ${!sw.includes(3) ? "selected" : ""}>Отсутствует</option><option value="1" ${sw.includes(3) ? "selected" : ""}>Установлен</option></select>
+          <button class="action-btn" style="width:100%;margin-top:8px;" onclick="saveSoftware(${aid})">Сохранить</button>
+        </div>`;
+          })
+          .join("");
+      }
+
+      // ========== CRUD ==========
+      async function createArm(d) {
+        const r = await fetch(API + "/workstations", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(d),
+        });
+        const t = await r.text();
+        if (!r.ok) throw new Error(t);
+        return JSON.parse(t);
+      }
+      async function updateArm(id, d) {
+        await fetch(API + "/workstations/" + id, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(d),
+        });
+      }
+      async function deleteArm(id) {
+        await fetch(API + "/workstations/" + id, { method: "DELETE" });
+      }
+      async function toggleSoftware(aid, sid, on) {
+        await fetch(
+          API + "/workstations/" + aid + "/software" + (on ? "" : "/" + sid),
+          {
+            method: on ? "POST" : "DELETE",
+            headers: { "Content-Type": "application/json" },
+            body: on ? JSON.stringify({ software_id: sid }) : undefined,
+          },
+        );
+      }
+
+      window.saveRow = async function (btn) {
+        const row = btn.closest("tr"),
+          aid = row.dataset.armId,
+          idx = parseInt(row.dataset.index);
+        if (!aid)
+          return toast("Сначала сохраните через кнопку 'Сохранить'", true);
+        const d = {
+          name: row.querySelector(".arm-name").value.trim(),
+          os: row.querySelector(".arm-os").value || null,
+          ip_address: row.querySelector(".arm-ip").value.trim() || null,
+          has_password: parseInt(row.querySelector(".arm-password").value),
+          password_compliance: parseInt(
+            row.querySelector(".arm-compliant").value,
+          ),
+        };
+        if (!d.name) return toast("Введите наименование", true);
+        try {
+          await updateArm(aid, d);
+          const dv = parseInt(row.querySelector(".sw-drweb").value);
+          if ((armSoftwareMap[aid] || []).includes(1) !== (dv === 1))
+            await toggleSoftware(aid, 1, dv === 1);
+          armSoftwareMap[aid] = [
+            ...(armSoftwareMap[aid] || []).filter((x) => x !== 1),
+            ...(dv === 1 ? [1] : []),
+          ];
+          workstations[idx] = {
+            ...workstations[idx],
+            ...d,
+            idwork: parseInt(aid),
+          };
+          toast("Сохранено");
+        } catch (e) {
+          toast(e.message, true);
+        }
+      };
+
+      window.deleteRow = async function (btn) {
+        if (!confirm("Удалить?")) return;
+        const row = btn.closest("tr"),
+          aid = row.dataset.armId,
+          idx = parseInt(row.dataset.index);
+        try {
+          if (aid) await deleteArm(aid);
+          workstations.splice(idx, 1);
+          delete armSoftwareMap[aid];
+          renderTable();
+          renderSpecsTable();
+          toast("Удалено");
+        } catch (e) {
+          toast(e.message, true);
+        }
+      };
+
+      window.saveSoftware = async function (aid) {
+        const as = document.querySelector(".sw-assistent-" + aid),
+          cs = document.querySelector(".sw-crypto-" + aid);
+        if (!as || !cs) return;
+        const av = parseInt(as.value),
+          cv = parseInt(cs.value);
+        try {
+          for (let [id, val] of [
+            [2, av],
+            [3, cv],
+          ]) {
+            const was = (armSoftwareMap[aid] || []).includes(id);
+            if (was !== (val === 1)) await toggleSoftware(aid, id, val === 1);
+          }
+          armSoftwareMap[aid] = [
+            ...(armSoftwareMap[aid] || []).filter((x) => x !== 2 && x !== 3),
+            ...(av === 1 ? [2] : []),
+            ...(cv === 1 ? [3] : []),
+          ];
+          toast("Сохранено");
+        } catch (e) {
+          toast(e.message, true);
+        }
+      };
+
+      async function saveAll() {
+        if (!currentCabinetId) return toast("Выберите кабинет", true);
+        const rows = tableBody.querySelectorAll("tr[data-index]");
+        let s = 0;
+        for (let row of rows) {
+          if (row.dataset.armId) continue;
+          const n = row.querySelector(".arm-name").value.trim();
+          if (!n) continue;
+          try {
+            const r = await createArm({
+              cabinet_id: currentCabinetId,
+              name: n,
+              os: row.querySelector(".arm-os").value || null,
+              ip_address: row.querySelector(".arm-ip").value.trim() || null,
+              has_password: parseInt(row.querySelector(".arm-password").value),
+              password_compliance: parseInt(
+                row.querySelector(".arm-compliant").value,
+              ),
+              rutoken: 1,
+              auto_logout: 1,
+            });
+            if (parseInt(row.querySelector(".sw-drweb").value) === 1)
+              await toggleSoftware(r.id, 1, true);
+            s++;
+          } catch (e) {
+            toast(e.message, true);
+            return;
+          }
+        }
+        if (s) {
+          toast("Сохранено: " + s);
+          await loadWorkstations(currentCabinetId);
+        } else toast("Нет новых записей");
+      }
+
+      function addRow() {
+        if (!currentCabinetId) return;
+        workstations.push({
+          name: "",
+          os: "",
+          ip_address: "",
+          has_password: 1,
+          password_compliance: 1,
+          rutoken: 1,
+          auto_logout: 1,
+        });
+        renderTable();
+        renderSpecsTable();
+        toast("Строка добавлена");
+      }
+      function logout() {
+        localStorage.removeItem("auditor");
+        window.location.href = "/login.html";
+      }
+
+      // ========== ЭКСПОРТ ==========
+      function getTableData() {
+        return workstations.map((arm, idx) => {
+          const hp = arm.has_password == 1,
+            ok = arm.password_compliance == 1;
+          const sw = armSoftwareMap[arm.idwork || arm.id] || [];
+          return [
+            idx + 1,
+            arm.name,
+            arm.os,
+            arm.ip_address,
+            hp ? "Есть" : "Нет",
+            ok ? "Да" : "Нет",
+            sw.includes(1) ? "Есть" : "Нет",
+            sw.includes(2) ? "Есть" : "Нет",
+            sw.includes(3) ? "Есть" : "Нет",
+            arm.rutoken == 1 ? "Да" : "Нет",
+            arm.ram || "",
+            arm.network_type || "",
+            arm.auto_logout == 1 ? "Да" : "Нет",
+            arm.storage_type || "",
+          ];
+        });
+      }
+
+      function exportToExcel() {
+        if (!workstations.length) return toast("Нет данных", true);
+        const data = [
+          [
+            "№",
+            "Наименование",
+            "ОС",
+            "IP",
+            "Пароль",
+            "Соотв.",
+            "Dr.Web",
+            "Ассистент",
+            "КриптоПро",
+            "Рутокен",
+            "ОЗУ",
+            "Сеть",
+            "Автовыход",
+            "Накопитель",
+          ],
+          ...getTableData(),
+        ];
+        const ws = XLSX.utils.aoa_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "АРМ");
+        XLSX.writeFile(wb, "инвентаризация_АРМ.xlsx");
+        toast("Excel экспортирован");
+      }
+
+      function exportToPDF() {
+        if (!workstations.length) return toast("Нет данных", true);
+        const rows = getTableData()
+          .map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`)
+          .join("");
+        const html = `<style>table{border-collapse:collapse;font:8px Arial}td,th{border:1px solid #999;padding:3px}th{background:#eee}</style><h2>Инвентаризация АРМ</h2><table><tr><th>№</th><th>Название</th><th>ОС</th><th>IP</th><th>Пароль</th><th>Соотв.</th><th>Dr.Web</th><th>Ассистент</th><th>КриптоПро</th><th>Рутокен</th><th>ОЗУ</th><th>Сеть</th><th>Автовыход</th><th>Накопитель</th></tr>${rows}</table>`;
+        html2pdf()
+          .set({
+            margin: 5,
+            filename: "инвентаризация_АРМ.pdf",
+            html2canvas: { scale: 2 },
+            jsPDF: { format: "a4", orientation: "landscape" },
+          })
+          .from(html)
+          .save();
+        toast("PDF экспортирован");
+      }
+
+      function toggleExportMenu() {
+        const m = document.getElementById("exportMenu");
+        m.style.display =
+          m.style.display === "none" || !m.style.display ? "block" : "none";
+      }
+      document.addEventListener("click", function (e) {
+        if (!e.target.closest('[onclick="toggleExportMenu()"]')) {
+          const m = document.getElementById("exportMenu");
+          if (m) m.style.display = "none";
+        }
+      });
+
+      // ========== СОБЫТИЯ ==========
+      orgSearch.addEventListener("input", () => renderOrgList(orgSearch.value));
+      floorSelect.addEventListener("change", async function () {
+        currentFloorId = this.value ? parseInt(this.value) : null;
+        currentCabinetId = null;
+        workstations = [];
+        cabinetSelect.innerHTML =
+          '<option value="" disabled selected>Кабинет</option>';
+        cabinetSelect.disabled = !currentFloorId;
+        cabinetBadge.style.display = "none";
+        tableBody.innerHTML =
+          '<tr><td colspan="8" class="empty-state">Выберите кабинет</td></tr>';
+        specsBody.innerHTML =
+          '<tr><td colspan="8" class="empty-state">Выберите кабинет</td></tr>';
+        softwareByArm.innerHTML = "";
+        addRowBtn.disabled = saveAllBtn.disabled = true;
+        if (currentFloorId) await loadCabinets(currentFloorId);
+      });
+      cabinetSelect.addEventListener("change", async function () {
+        currentCabinetId = this.value ? parseInt(this.value) : null;
+        workstations = [];
+        if (currentCabinetId) {
+          cabinetBadge.textContent = this.selectedOptions[0].textContent;
+          cabinetBadge.style.display = "inline-block";
+          await loadWorkstations(currentCabinetId);
+          renderSoftwareTab();
+        } else {
+          cabinetBadge.style.display = "none";
+          tableBody.innerHTML =
+            '<tr><td colspan="8" class="empty-state">Выберите кабинет</td></tr>';
+          specsBody.innerHTML =
+            '<tr><td colspan="8" class="empty-state">Выберите кабинет</td></tr>';
+          softwareByArm.innerHTML = "";
+          addRowBtn.disabled = saveAllBtn.disabled = true;
+        }
+      });
+      document.querySelectorAll(".tab").forEach((t) =>
+        t.addEventListener("click", function () {
+          document
+            .querySelectorAll(".tab")
+            .forEach((x) => x.classList.remove("active"));
+          this.classList.add("active");
+          document
+            .querySelectorAll(".tab-pane")
+            .forEach((p) => p.classList.remove("active"));
+          document
+            .getElementById(
+              "tab" +
+                this.dataset.tab.charAt(0).toUpperCase() +
+                this.dataset.tab.slice(1),
+            )
+            .classList.add("active");
+          if (this.dataset.tab === "software") renderSoftwareTab();
+          if (this.dataset.tab === "specs") renderSpecsTable();
+        }),
+      );
+      addRowBtn.addEventListener("click", addRow);
+      saveAllBtn.addEventListener("click", saveAll);
+
+      (function () {
+        const a = JSON.parse(localStorage.getItem("auditor") || "{}"),
+          el = document.getElementById("auditorName");
+        if (el && a.login) el.textContent = a.login;
+      })();
+      loadOrganizations();
+    </script>
+  </body>
+</html>

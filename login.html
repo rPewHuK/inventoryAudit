@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Медицинская ИС | Вход</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      body {
+        font-family: "Segoe UI", Arial, sans-serif;
+        background: #e8ecf1;
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+
+      .login-container {
+        background: #fff;
+        border-radius: 4px;
+        padding: 44px 40px 36px;
+        width: 380px;
+        box-shadow: 0 2px 16px rgba(0, 0, 0, 0.1);
+        border-top: 4px solid #1a3a5c;
+      }
+
+      .login-header {
+        margin-bottom: 32px;
+      }
+
+      .login-header h1 {
+        font-size: 18px;
+        font-weight: 600;
+        color: #1a3a5c;
+        margin-bottom: 4px;
+      }
+
+      .login-header p {
+        font-size: 13px;
+        color: #777;
+      }
+
+      .form-group {
+        margin-bottom: 18px;
+      }
+
+      .form-group label {
+        display: block;
+        font-size: 12px;
+        font-weight: 600;
+        color: #555;
+        margin-bottom: 5px;
+        text-transform: uppercase;
+        letter-spacing: 0.4px;
+      }
+
+      .form-group input {
+        width: 100%;
+        padding: 10px 12px;
+        border: 1px solid #d0d5dd;
+        border-radius: 3px;
+        font-size: 14px;
+        outline: none;
+        transition: 0.15s;
+        font-family: inherit;
+        color: #333;
+      }
+
+      .form-group input:focus {
+        border-color: #1a3a5c;
+        box-shadow: 0 0 0 2px rgba(26, 58, 92, 0.08);
+      }
+
+      .form-group input::placeholder {
+        color: #aaa;
+      }
+
+      .btn-login {
+        width: 100%;
+        padding: 11px;
+        background: #1a3a5c;
+        color: #fff;
+        border: none;
+        border-radius: 3px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: 0.15s;
+        margin-top: 6px;
+        letter-spacing: 0.3px;
+      }
+
+      .btn-login:hover {
+        background: #143249;
+      }
+
+      .error-message {
+        background: #fef2f2;
+        color: #991b1b;
+        padding: 10px 14px;
+        border-radius: 3px;
+        font-size: 13px;
+        font-weight: 500;
+        margin-bottom: 16px;
+        display: none;
+        border-left: 3px solid #dc2626;
+      }
+
+      .error-message.show {
+        display: block;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="login-container">
+      <div class="login-header">
+        <h1>Инвентаризация АРМ</h1>
+        <p>Вход для аудиторов</p>
+      </div>
+
+      <div class="error-message" id="errorMsg">Неверный логин или пин-код</div>
+
+      <form id="loginForm">
+        <div class="form-group">
+          <label>Логин</label>
+          <input
+            type="text"
+            id="login"
+            placeholder="Введите логин"
+            required
+            autocomplete="off"
+          />
+        </div>
+
+        <div class="form-group">
+          <label>Пин-код</label>
+          <input
+            type="password"
+            id="pin"
+            placeholder="••••••"
+            maxlength="6"
+            required
+            autocomplete="off"
+          />
+        </div>
+
+        <button type="submit" class="btn-login">Войти в систему</button>
+      </form>
+    </div>
+
+    <script>
+      const API = "http://localhost:3000/api";
+
+      document
+        .getElementById("loginForm")
+        .addEventListener("submit", async function (e) {
+          e.preventDefault();
+
+          const login = document.getElementById("login").value.trim();
+          const pin = document.getElementById("pin").value.trim();
+          const errorMsg = document.getElementById("errorMsg");
+
+          if (!login || !pin) {
+            errorMsg.textContent = "Заполните все поля";
+            errorMsg.classList.add("show");
+            return;
+          }
+
+          try {
+            const res = await fetch(API + "/login", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ login: login, pin: pin }),
+            });
+
+            const data = await res.json();
+
+            if (res.ok) {
+              localStorage.setItem("auditor", JSON.stringify(data.user));
+              window.location.href = "/formeducation.html";
+            } else {
+              errorMsg.textContent = data.error || "Неверный логин или пин-код";
+              errorMsg.classList.add("show");
+            }
+          } catch (e) {
+            errorMsg.textContent = "Ошибка подключения к серверу";
+            errorMsg.classList.add("show");
+          }
+        });
+    </script>
+  </body>
+</html>
